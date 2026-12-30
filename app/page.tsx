@@ -73,12 +73,11 @@ function buildEditRoundDraft(round: RoundRecord, roundIndex: number, players: Pl
       entries[p.id] = createEmptyPlayerDraft(defaultMode)
       continue
     }
-    const mode = saved.inputMode ?? (saved.buckets ? "buckets" : saved.cards ? "cards" : "manual")
+    const mode = saved.inputMode === "buckets" || (!saved.inputMode && saved.buckets) ? "buckets" : "manual"
     entries[p.id] = {
       completedPhase: saved.completedPhase,
       inputMode: mode,
       buckets: saved.buckets ? { ...saved.buckets } : {},
-      cards: saved.cards ? [...saved.cards] : [],
       manualScore: mode === "manual" ? String(saved.points) : "",
       touched: true,
     }
@@ -216,7 +215,6 @@ export default function Home() {
           cardCount: cardCount ?? undefined,
           inputMode: pd.inputMode,
           buckets: pd.inputMode === "buckets" ? { ...pd.buckets } : undefined,
-          cards: pd.inputMode === "cards" ? [...pd.cards] : undefined,
         }
       }
     }

@@ -12,14 +12,14 @@ import {
 
 const ACTIVE_SESSION_KEY = "phase10_active_session_v1"
 const RECENT_ROSTERS_KEY = "phase10_recent_rosters_v1"
-const PREFERRED_INPUT_MODE_KEY = "phase10_input_mode_v1"
+const PREFERRED_INPUT_MODE_KEY = "phase10_input_mode_v2"
 export const THEME_MODE_KEY = "phase10_theme_mode_v1"
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000
 const MAX_RECENT_ROSTERS = 6
 
 const VALID_VARIANTS = new Set<GameVariant>(["classic", "flip"])
 const VALID_VIEWS = new Set<ActiveView>(["board", "scoring", "tiebreaker", "final"])
-const VALID_INPUT_MODES = new Set<ScoringInputMode>(["buckets", "cards", "manual"])
+const VALID_INPUT_MODES = new Set<ScoringInputMode>(["manual", "buckets"])
 const VALID_FLIP_SIDES = new Set<FlipSide>(["color", "wild"])
 const VALID_THEMES = new Set<ThemeMode>(["light", "dark"])
 
@@ -173,7 +173,7 @@ export function removeRecentRoster(index: number): string[][] {
 }
 
 export function getPreferredInputMode(): ScoringInputMode {
-  if (typeof window === "undefined") return "buckets"
+  if (typeof window === "undefined") return "manual"
   try {
     const raw = localStorage.getItem(PREFERRED_INPUT_MODE_KEY)
     if (raw && VALID_INPUT_MODES.has(raw as ScoringInputMode)) {
@@ -182,7 +182,7 @@ export function getPreferredInputMode(): ScoringInputMode {
   } catch {
     // Ignore storage errors
   }
-  return "buckets"
+  return "manual"
 }
 
 export function savePreferredInputMode(mode: ScoringInputMode): void {

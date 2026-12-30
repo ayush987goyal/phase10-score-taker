@@ -1,4 +1,4 @@
-import type { CardBucketKey, CardToken, GameVariant } from "@/types/game"
+import type { CardBucketKey, GameVariant } from "@/types/game"
 
 export interface CardExampleChip {
   label: string
@@ -31,7 +31,6 @@ export interface VariantConfig {
   scoringNote: string
   phases: PhaseDefinition[]
   buckets: CardBucketDefinition[]
-  specialCardTokens: CardToken[]
 }
 
 export const CLASSIC_PHASES: PhaseDefinition[] = [
@@ -441,7 +440,6 @@ export const VARIANT_CONFIGS: Record<GameVariant, VariantConfig> = {
       { key: "skip", label: "Skip", sublabel: "Action card", points: 15, accent: "amber" },
       { key: "wild", label: "Wild", sublabel: "Any # / color", points: 25, accent: "rose" },
     ],
-    specialCardTokens: ["skip", "wild"],
   },
   flip: {
     id: "flip",
@@ -456,31 +454,13 @@ export const VARIANT_CONFIGS: Record<GameVariant, VariantConfig> = {
       { key: "high", label: "10–12", sublabel: "High", points: 10, accent: "teal" },
       { key: "star", label: "★ Star", sublabel: "Wild", points: 20, accent: "amber" },
     ],
-    specialCardTokens: ["star"],
   },
 }
-
-export const NUMBER_CARD_TOKENS: CardToken[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
 
 export function getPhaseDefinition(variant: GameVariant, phaseNumber: number): PhaseDefinition {
   const phases = VARIANT_CONFIGS[variant].phases
   const clamped = Math.min(phases.length, Math.max(1, phaseNumber))
   return phases[clamped - 1]
-}
-
-export function getCardTokenPoints(token: CardToken): number {
-  if (token === "skip") return 15
-  if (token === "wild") return 25
-  if (token === "star") return 20
-  const num = Number.parseInt(token, 10)
-  return num >= 10 ? 10 : 5
-}
-
-export function getCardTokenLabel(token: CardToken): string {
-  if (token === "skip") return "Skip"
-  if (token === "wild") return "Wild"
-  if (token === "star") return "★ Star"
-  return token
 }
 
 export function getBucketPoints(key: CardBucketKey): number {

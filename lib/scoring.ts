@@ -1,8 +1,7 @@
-import { getBucketPoints, getCardTokenPoints, VARIANT_CONFIGS } from "@/lib/rules"
+import { getBucketPoints, VARIANT_CONFIGS } from "@/lib/rules"
 import {
   TOTAL_PHASES,
   type CardBucketKey,
-  type CardToken,
   type GameState,
   type GameVariant,
   type Player,
@@ -49,29 +48,18 @@ export interface RoundComputedMeta {
   phaseAttemptedByPlayer: Record<number, number>
 }
 
-export function createEmptyPlayerDraft(defaultMode: ScoringInputMode = "buckets"): PlayerRoundDraft {
+export function createEmptyPlayerDraft(defaultMode: ScoringInputMode = "manual"): PlayerRoundDraft {
   return {
     completedPhase: false,
     inputMode: defaultMode,
     buckets: {},
-    cards: [],
     manualScore: "",
     touched: false,
   }
 }
 
-function tokenToBucketKey(token: CardToken, variant: GameVariant): CardBucketKey {
-  if (token === "skip") return variant === "classic" ? "skip" : "star"
-  if (token === "wild") return variant === "classic" ? "wild" : "star"
-  if (token === "star") return variant === "flip" ? "star" : "wild"
-  return Number.parseInt(token, 10) >= 10 ? "high" : "low"
-}
-
 /**
- * Carry over entered points when switching scoring input modes so users never lose work:
- * - cards -> buckets: losslessly buckets every tapped card
- * - buckets/cards -> manual: prefills manualScore with current calculated total
- * - manual -> buckets/cards: switches cleanly (keeps existing card taps if any)
+ * Carry over entered points when switching between Manual and Quick Tap so users don't lose work.
  */
 export function convertDraftInputMode(
   prev: PlayerRoundDraft,
@@ -90,22 +78,9 @@ export function convertDraftInputMode(
     }
   }
 
-  if (prev.inputMode === "cards" && nextMode === "buckets") {
-    const nextBuckets: Partial<Record<CardBucketKey, number>> = {}
-    for (const tok of prev.cards) {
-      const k = tokenToBucketKey(tok, variant)
-      nextBuckets[k] = (nextBuckets[k] || 0) + 1
-    }
-    return {
-      ...prev,
-      inputMode: "buckets",
-      buckets: nextBuckets,
-    }
-  }
-
   return {
     ...prev,
-    inputMode: nextMode,
+    inputMode: "buckets",
   }
 }
 
@@ -125,14 +100,6 @@ export function calculateDraftPoints(
       count += c
     }
     return { points, cardCount: count }
-  }
-
-  if (draft.inputMode === "cards") {
-    let points = 0
-    for (const token of draft.cards) {
-      points += getCardTokenPoints(token)
-    }
-    return { points, cardCount: draft.cards.length }
   }
 
   const parsed = Number.parseInt(draft.manualScore.trim(), 10)

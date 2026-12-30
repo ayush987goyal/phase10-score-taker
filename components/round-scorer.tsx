@@ -12,19 +12,11 @@ import {
   Sparkles,
   AlertTriangle,
   ArrowLeft,
-  Delete,
   Layers,
-  Grid3X3,
   Keyboard,
-  X,
+  Trophy,
 } from "lucide-react"
-import {
-  getCardTokenLabel,
-  getCardTokenPoints,
-  getPhaseDefinition,
-  NUMBER_CARD_TOKENS,
-  VARIANT_CONFIGS,
-} from "@/lib/rules"
+import { getPhaseDefinition, VARIANT_CONFIGS } from "@/lib/rules"
 import {
   calculateDraftPoints,
   convertDraftInputMode,
@@ -35,7 +27,6 @@ import {
 import { savePreferredInputMode } from "@/lib/storage"
 import type {
   CardBucketKey,
-  CardToken,
   FlipSide,
   GameVariant,
   Player,
@@ -81,9 +72,8 @@ const BUCKET_STYLES: Record<string, { base: string; badge: string }> = {
 }
 
 const INPUT_MODE_TABS: { id: ScoringInputMode; label: string; icon: typeof Layers }[] = [
-  { id: "buckets", label: "Quick Tap", icon: Layers },
-  { id: "cards", label: "1–12 Pad", icon: Grid3X3 },
   { id: "manual", label: "Manual", icon: Keyboard },
+  { id: "buckets", label: "Quick Tap", icon: Layers },
 ]
 
 function triggerHaptic() {
@@ -94,20 +84,6 @@ function triggerHaptic() {
       // Ignore unsupported haptic contexts
     }
   }
-}
-
-function getCardChipStyle(token: CardToken): string {
-  if (token === "wild") {
-    return "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-700 dark:bg-rose-950/60 dark:text-rose-100"
-  }
-  if (token === "skip" || token === "star") {
-    return "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-100"
-  }
-  const n = Number.parseInt(token, 10)
-  if (n >= 10) {
-    return "border-blue-300 bg-blue-50 text-blue-950 dark:border-blue-700 dark:bg-blue-950/60 dark:text-blue-100"
-  }
-  return "border-border bg-card text-foreground"
 }
 
 export default function RoundScorer({
@@ -126,7 +102,7 @@ export default function RoundScorer({
   const isFlip = variant === "flip"
   const [confirmUnscored, setConfirmUnscored] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
-  const [editingWentOut, setEditingWentOut] = useState(draft.wentOutPlayerId === null)
+  const [editingWinner, setEditingWinner] = useState(draft.wentOutPlayerId === null)
   const tabRefs = useRef<Record<number, HTMLButtonElement | null>>({})
 
   const getEntry = (playerId: number): PlayerRoundDraft => {
@@ -139,7 +115,6 @@ export default function RoundScorer({
   const activePlayer =
     remainingPlayers.find((p) => p.id === draft.activePlayerId) ?? remainingPlayers[0] ?? null
 
-  // Keep active player tab centered in horizontal strip when switching players
   useEffect(() => {
     if (!activePlayer) return
     const el = tabRefs.current[activePlayer.id]
@@ -160,7 +135,7 @@ export default function RoundScorer({
     })
   }
 
-  const handleSelectWentOut = (playerId: number) => {
+  const handleSelectWinner = (playerId: number) => {
     const remaining = players.filter((p) => p.id !== playerId)
     const nextActive =
       draft.activePlayerId !== null && draft.activePlayerId !== playerId
@@ -168,11 +143,10 @@ export default function RoundScorer({
         : remaining[0]?.id ?? null
 
     const updatedEntries: Record<number, PlayerRoundDraft> = { ...draft.entries }
-    const prevWentOut = draft.wentOutPlayerId
-    if (prevWentOut !== null && prevWentOut !== playerId) {
-      // Fully reset previous went-out player so they don't keep stale completedPhase: true / 0 pts
-      const prevMode = updatedEntries[prevWentOut]?.inputMode ?? "buckets"
-      updatedEntries[prevWentOut] = createEmptyPlayerDraft(prevMode)
+    const prevWinner = draft.wentOutPlayerId
+    if (prevWinner !== null && prevWinner !== playerId) {
+      const prevMode = updatedEntries[prevWinner]?.inputMode ?? "manual"
+      updatedEntries[prevWinner] = createEmptyPlayerDraft(prevMode)
     }
 
     const existingWinnerDraft = updatedEntries[playerId] ?? createEmptyPlayerDraft()
@@ -180,13 +154,12 @@ export default function RoundScorer({
       ...existingWinnerDraft,
       completedPhase: true,
       buckets: {},
-      cards: [],
       manualScore: "0",
       touched: true,
     }
 
     setConfirmUnscored(false)
-    setEditingWentOut(false)
+    setEditingWinner(false)
     onDraftChange({
       ...draft,
       wentOutPlayerId: playerId,
@@ -233,37 +206,15 @@ export default function RoundScorer({
     })
   }
 
-  const handleAddCardToken = (playerId: number, token: CardToken) => {
-    triggerHaptic()
-    updatePlayerEntry(playerId, (prev) => ({
-      ...prev,
-      inputMode: "cards",
-      cards: [...prev.cards, token],
-      touched: true,
-    }))
-  }
-
-  const handleRemoveCardIndex = (playerId: number, index: number) => {
-    triggerHaptic()
-    updatePlayerEntry(playerId, (prev) => ({
-      ...prev,
-      inputMode: "cards",
-      cards: prev.cards.filter((_, i) => i !== index),
-      touched: true,
-    }))
-  }
-
   const handleClearPlayerScore = (playerId: number) => {
     updatePlayerEntry(playerId, (prev) => ({
       ...prev,
       buckets: {},
-      cards: [],
       manualScore: "",
       touched: true,
     }))
   }
 
-  // Shared helper so button label and navigation target ALWAYS match
   const getNextTargetPlayer = (): Player | null => {
     if (!activePlayer || remainingPlayers.length <= 1) return null
     const idx = remainingPlayers.findIndex((p) => p.id === activePlayer.id)
@@ -318,16 +269,16 @@ export default function RoundScorer({
     onCommit(draft)
   }
 
-  const wentOutPlayer =
+  const winnerPlayer =
     draft.wentOutPlayerId !== null ? players.find((p) => p.id === draft.wentOutPlayerId) ?? null : null
-  const wentOutPhaseNum =
-    wentOutPlayer !== null ? progressBeforeRound[wentOutPlayer.id]?.currentPhase ?? 10 : 1
+  const winnerPhaseNum =
+    winnerPlayer !== null ? progressBeforeRound[winnerPlayer.id]?.currentPhase ?? 10 : 1
 
   const flipPrimaryBtn = "bg-flip text-flip-foreground hover:opacity-90"
 
   return (
     <div className="space-y-4 pb-28">
-      {/* Compact Balanced Top Bar */}
+      {/* Compact Top Bar */}
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
@@ -349,7 +300,7 @@ export default function RoundScorer({
         </div>
       </div>
 
-      {/* Cancel confirmation nudge if user already scored players */}
+      {/* Cancel confirmation nudge */}
       {confirmCancel && (
         <Card className="p-3.5 border-destructive/35 bg-destructive/8 flex items-center justify-between gap-3">
           <p className="text-xs font-medium text-foreground">Discard scores entered for Round {roundNumber}?</p>
@@ -364,48 +315,56 @@ export default function RoundScorer({
         </Card>
       )}
 
-      {/* Step 1: Who went out? — collapses to 1-line summary once selected */}
-      {wentOutPlayer && !editingWentOut ? (
-        <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2.5 flex items-center justify-between gap-2">
+      {/* Step 1: Who won this round? — Large, spacious 2-col cards; collapses to 1-line pill once picked */}
+      {winnerPlayer && !editingWinner ? (
+        <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
-              <Check className="w-3 h-3" />
+            <span className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <Trophy className="w-3.5 h-3.5" />
             </span>
             <p className="text-xs sm:text-sm font-semibold text-foreground truncate">
-              <span className="font-bold">{wentOutPlayer.name}</span>{" "}
+              Won: <span className="font-bold">{winnerPlayer.name}</span>{" "}
               <span className="text-muted-foreground font-medium">
-                out · P{wentOutPhaseNum} ✓<span className="hidden sm:inline"> · 0 pts</span>
+                · P{winnerPhaseNum} ✓<span className="hidden sm:inline"> · 0 pts</span>
               </span>
             </p>
           </div>
           <button
             type="button"
             id="change-went-out-btn"
-            onClick={() => setEditingWentOut(true)}
+            onClick={() => setEditingWinner(true)}
             className="text-xs font-semibold text-primary hover:underline cursor-pointer px-1.5 py-1 shrink-0"
           >
             Change
           </button>
         </div>
       ) : (
-        <Card className="p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Step 1</p>
-              <h3 className="text-sm font-bold text-foreground">Who went out (0 cards left)?</h3>
+        <Card className="p-5 sm:p-6 space-y-4">
+          <div className="flex items-start justify-between gap-2">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                <Trophy className="w-3.5 h-3.5 text-amber-500" />
+                <span>Round {roundNumber} Winner</span>
+              </div>
+              <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
+                Who won this round?
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Scores 0 pts &amp; automatically advances to their next phase
+              </p>
             </div>
-            {wentOutPlayer && (
+            {winnerPlayer && (
               <button
                 type="button"
-                onClick={() => setEditingWentOut(false)}
-                className="text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+                onClick={() => setEditingWinner(false)}
+                className="text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer shrink-0 py-1"
               >
                 Done
               </button>
             )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-3 pt-1">
             {players.map((p) => {
               const isSelected = draft.wentOutPlayerId === p.id
               const prog = progressBeforeRound[p.id]
@@ -415,19 +374,25 @@ export default function RoundScorer({
                   key={p.id}
                   type="button"
                   id={`went-out-${p.id}`}
-                  onClick={() => handleSelectWentOut(p.id)}
-                  className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer border flex items-center gap-1.5 ${
+                  onClick={() => handleSelectWinner(p.id)}
+                  className={`min-h-[68px] p-4 rounded-2xl text-left transition-all cursor-pointer border-2 flex flex-col justify-between active:scale-[0.98] ${
                     isSelected
                       ? isFlip
-                        ? "bg-flip text-flip-foreground border-flip shadow-xs"
-                        : "bg-primary text-primary-foreground border-primary shadow-xs"
-                      : "bg-background text-foreground border-border hover:bg-secondary/60"
+                        ? "bg-flip text-flip-foreground border-flip shadow-sm"
+                        : "bg-primary text-primary-foreground border-primary shadow-sm"
+                      : "bg-background text-foreground border-border hover:border-primary/40 hover:bg-secondary/40"
                   }`}
                 >
-                  {isSelected && <Check className="w-3.5 h-3.5" />}
-                  <span>{p.name}</span>
-                  <span className={`text-[11px] ${isSelected ? "opacity-80" : "text-muted-foreground"}`}>
-                    P{phaseNum}
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="text-base font-bold truncate">{p.name}</span>
+                    {isSelected && <Check className="w-4 h-4 shrink-0" />}
+                  </div>
+                  <span
+                    className={`text-xs font-medium mt-1 ${
+                      isSelected ? "opacity-85" : "text-muted-foreground"
+                    }`}
+                  >
+                    Phase {phaseNum}
                   </span>
                 </button>
               )
@@ -441,7 +406,7 @@ export default function RoundScorer({
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2 px-0.5">
             <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Leftover cards
+              Other players&apos; scores
             </h3>
             <span className="text-xs font-semibold text-muted-foreground tabular-nums whitespace-nowrap">
               {remainingPlayers.filter((p) => getEntry(p.id).touched).length}/{remainingPlayers.length} scored
@@ -514,14 +479,6 @@ export default function RoundScorer({
                 entry.touched &&
                 ((cardCount !== null && cardCount > 0 && cardCount < 10) || (points > 0 && points < 50))
               const showNonFiveHint = entry.inputMode === "manual" && points > 0 && points % 5 !== 0
-
-              // Count per number token for 1-12 Pad badges
-              const tokenCounts: Record<string, number> = {}
-              if (entry.inputMode === "cards") {
-                for (const t of entry.cards) {
-                  tokenCounts[t] = (tokenCounts[t] || 0) + 1
-                }
-              }
 
               return (
                 <Card className="p-3.5 sm:p-5 space-y-3.5">
@@ -604,8 +561,8 @@ export default function RoundScorer({
                     </button>
                   </div>
 
-                  {/* Full-width 3-column Input Mode Switcher (never overflows at 320px!) */}
-                  <div className="grid grid-cols-3 rounded-xl bg-secondary p-1 gap-1">
+                  {/* Clean 2-tab Input Mode Switcher: Manual (default) | Quick Tap */}
+                  <div className="grid grid-cols-2 rounded-xl bg-secondary p-1 gap-1">
                     {INPUT_MODE_TABS.map((tab) => {
                       const Icon = tab.icon
                       const active = entry.inputMode === tab.id
@@ -615,20 +572,90 @@ export default function RoundScorer({
                           type="button"
                           id={`input-mode-${tab.id}`}
                           onClick={() => handleSetInputMode(activePlayer.id, tab.id)}
-                          className={`inline-flex items-center justify-center gap-1 py-2 px-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
+                          className={`inline-flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                             active
                               ? "bg-card text-foreground shadow-xs"
                               : "text-muted-foreground hover:text-foreground"
                           }`}
                         >
-                          <Icon className="hidden min-[360px]:inline-block w-3.5 h-3.5 shrink-0" />
+                          <Icon className="w-3.5 h-3.5 shrink-0" />
                           <span>{tab.label}</span>
                         </button>
                       )
                     })}
                   </div>
 
-                  {/* MODE 1: Bucketed Quick Tap (Classic 2x2; Flip! 2+1 hero Star row so 320px never cramps) */}
+                  {/* MODE 1 (DEFAULT): Manual Total */}
+                  {entry.inputMode === "manual" && (
+                    <div className="space-y-2.5">
+                      <Input
+                        id={`manual-score-${activePlayer.id}`}
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        step={5}
+                        value={entry.manualScore}
+                        onFocus={(e) => e.currentTarget.select()}
+                        onChange={(e) =>
+                          updatePlayerEntry(activePlayer.id, (prev) => ({
+                            ...prev,
+                            inputMode: "manual",
+                            manualScore: e.target.value,
+                            touched: true,
+                          }))
+                        }
+                        placeholder="Enter points (e.g. 45)"
+                        className="text-lg font-bold tabular-nums h-12"
+                      />
+                      <div className="grid grid-cols-4 gap-2">
+                        {[-5, 5, 10, 25].map((inc) => (
+                          <button
+                            key={inc}
+                            type="button"
+                            onClick={() =>
+                              updatePlayerEntry(activePlayer.id, (prev) => {
+                                const current = Number.parseInt(prev.manualScore || "0", 10)
+                                const nextVal = Math.max(0, (Number.isFinite(current) ? current : 0) + inc)
+                                return {
+                                  ...prev,
+                                  inputMode: "manual",
+                                  manualScore: String(nextVal),
+                                  touched: true,
+                                }
+                              })
+                            }
+                            className="h-10 rounded-xl border border-border bg-secondary/60 hover:bg-secondary text-xs font-bold tabular-nums text-foreground cursor-pointer transition active:scale-95"
+                          >
+                            {inc > 0 ? `+${inc}` : inc}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-1.5 pt-0.5">
+                        <span className="text-[11px] text-muted-foreground shrink-0">Quick:</span>
+                        <div className="grid grid-cols-4 gap-1.5 flex-1">
+                          {[50, 60, 75, 100].map((preset) => (
+                            <button
+                              key={preset}
+                              type="button"
+                              onClick={() =>
+                                updatePlayerEntry(activePlayer.id, (prev) => ({
+                                  ...prev,
+                                  inputMode: "manual",
+                                  manualScore: String(preset),
+                                  touched: true,
+                                }))
+                              }
+                              className="h-8 rounded-lg border border-border bg-background hover:bg-secondary text-xs font-semibold tabular-nums text-muted-foreground hover:text-foreground cursor-pointer transition"
+                            >
+                              {preset}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* MODE 2: Quick Tap Card Calculator */}
                   {entry.inputMode === "buckets" && (
                     <div className="space-y-2.5">
                       <div className="grid grid-cols-2 gap-2">
@@ -643,7 +670,6 @@ export default function RoundScorer({
                                 isFullWidthFlipStar ? "col-span-2" : ""
                               }`}
                             >
-                              {/* Top +1 Tap Zone */}
                               <button
                                 type="button"
                                 id={`bucket-${bucket.key}`}
@@ -661,7 +687,6 @@ export default function RoundScorer({
                                 <p className="text-[11px] opacity-70 mt-0.5 truncate">{bucket.sublabel}</p>
                               </button>
 
-                              {/* Dedicated Stepper Footer (fits cleanly inside 114px card at 320px with zero clipping!) */}
                               <div className="px-2 sm:px-2.5 pb-2 pt-1.5 flex items-center justify-between gap-1.5 min-h-[42px] border-t border-black/5 dark:border-white/5">
                                 {count > 0 ? (
                                   <>
@@ -710,181 +735,7 @@ export default function RoundScorer({
                     </div>
                   )}
 
-                  {/* MODE 2: Individual 1–12 Card Pad with live count badges & prominent Undo */}
-                  {entry.inputMode === "cards" && (
-                    <div className="space-y-2.5">
-                      <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
-                        {NUMBER_CARD_TOKENS.map((token) => {
-                          const isHigh = Number.parseInt(token, 10) >= 10
-                          const count = tokenCounts[token] || 0
-                          return (
-                            <button
-                              key={token}
-                              type="button"
-                              onClick={() => handleAddCardToken(activePlayer.id, token)}
-                              className={`relative h-12 rounded-xl border font-bold text-base tabular-nums transition-all cursor-pointer active:scale-95 flex flex-col items-center justify-center leading-none ${
-                                isHigh
-                                  ? isFlip
-                                    ? "border-teal-300/80 bg-teal-50/70 text-teal-950 hover:bg-teal-100 dark:border-teal-700/70 dark:bg-teal-950/50 dark:text-teal-100"
-                                    : "border-blue-300/80 bg-blue-50/70 text-blue-950 hover:bg-blue-100 dark:border-blue-700/70 dark:bg-blue-950/50 dark:text-blue-100"
-                                  : "border-border bg-background text-foreground hover:bg-secondary/70"
-                              }`}
-                            >
-                              <span>{token}</span>
-                              <span className="text-[10px] font-medium opacity-60 mt-0.5">
-                                +{isHigh ? 10 : 5}
-                              </span>
-                              {count > 0 && (
-                                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-foreground text-background text-[10px] font-extrabold flex items-center justify-center tabular-nums shadow-xs">
-                                  {count}
-                                </span>
-                              )}
-                            </button>
-                          )
-                        })}
-                      </div>
-
-                      {/* Specials + Full-Height Undo */}
-                      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-                        {variantConfig.specialCardTokens.map((token) => {
-                          const pts = getCardTokenPoints(token)
-                          const isWild = token === "wild"
-                          const count = tokenCounts[token] || 0
-                          return (
-                            <button
-                              key={token}
-                              type="button"
-                              onClick={() => handleAddCardToken(activePlayer.id, token)}
-                              className={`relative h-12 rounded-xl border-2 font-bold text-xs sm:text-sm transition-all cursor-pointer active:scale-95 flex items-center justify-center gap-1 ${
-                                variantConfig.specialCardTokens.length === 1 ? "col-span-2" : ""
-                              } ${
-                                isWild
-                                  ? "border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-100"
-                                  : "border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-100"
-                              }`}
-                            >
-                              <span>{getCardTokenLabel(token)}</span>
-                              <span className="text-[11px] opacity-75">+{pts}</span>
-                              {count > 0 && (
-                                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-foreground text-background text-[10px] font-extrabold flex items-center justify-center tabular-nums shadow-xs">
-                                  {count}
-                                </span>
-                              )}
-                            </button>
-                          )
-                        })}
-
-                        <button
-                          type="button"
-                          disabled={entry.cards.length === 0}
-                          onClick={() => {
-                            triggerHaptic()
-                            updatePlayerEntry(activePlayer.id, (prev) => ({
-                              ...prev,
-                              cards: prev.cards.slice(0, -1),
-                            }))
-                          }}
-                          className="h-12 rounded-xl border border-border bg-secondary text-foreground font-semibold text-xs flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer active:scale-95 transition"
-                        >
-                          <Delete className="w-4 h-4" />
-                          Undo
-                        </button>
-                      </div>
-
-                      {/* Color-coded Tapped Card Chips */}
-                      {entry.cards.length > 0 && (
-                        <div className="rounded-xl bg-secondary/50 p-2.5 space-y-2">
-                          <p className="text-[11px] text-muted-foreground">Tap any card chip to remove it</p>
-                          <div className="flex flex-wrap gap-1.5">
-                            {entry.cards.map((tok, idx) => (
-                              <button
-                                key={`${tok}-${idx}`}
-                                type="button"
-                                onClick={() => handleRemoveCardIndex(activePlayer.id, idx)}
-                                className={`min-h-[34px] px-2.5 py-1 rounded-lg border text-xs font-bold inline-flex items-center gap-1 cursor-pointer hover:opacity-80 transition tabular-nums ${getCardChipStyle(tok)}`}
-                                title="Tap to remove"
-                              >
-                                <span>{getCardTokenLabel(tok)}</span>
-                                <X className="w-3 h-3 opacity-60" />
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* MODE 3: Manual Total with -5/+5/+10/+25 and 1-tap quick totals */}
-                  {entry.inputMode === "manual" && (
-                    <div className="space-y-2.5">
-                      <Input
-                        id={`manual-score-${activePlayer.id}`}
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        step={5}
-                        value={entry.manualScore}
-                        onFocus={(e) => e.currentTarget.select()}
-                        onChange={(e) =>
-                          updatePlayerEntry(activePlayer.id, (prev) => ({
-                            ...prev,
-                            inputMode: "manual",
-                            manualScore: e.target.value,
-                            touched: true,
-                          }))
-                        }
-                        placeholder="Enter total points (e.g. 45)"
-                        className="text-lg font-bold tabular-nums h-12"
-                      />
-                      <div className="grid grid-cols-4 gap-2">
-                        {[-5, 5, 10, 25].map((inc) => (
-                          <button
-                            key={inc}
-                            type="button"
-                            onClick={() =>
-                              updatePlayerEntry(activePlayer.id, (prev) => {
-                                const current = Number.parseInt(prev.manualScore || "0", 10)
-                                const nextVal = Math.max(0, (Number.isFinite(current) ? current : 0) + inc)
-                                return {
-                                  ...prev,
-                                  inputMode: "manual",
-                                  manualScore: String(nextVal),
-                                  touched: true,
-                                }
-                              })
-                            }
-                            className="h-10 rounded-xl border border-border bg-secondary/60 hover:bg-secondary text-xs font-bold tabular-nums text-foreground cursor-pointer transition active:scale-95"
-                          >
-                            {inc > 0 ? `+${inc}` : inc}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="flex items-center gap-1.5 pt-0.5">
-                        <span className="text-[11px] text-muted-foreground shrink-0">Set:</span>
-                        <div className="grid grid-cols-4 gap-1.5 flex-1">
-                          {[50, 60, 75, 100].map((preset) => (
-                            <button
-                              key={preset}
-                              type="button"
-                              onClick={() =>
-                                updatePlayerEntry(activePlayer.id, (prev) => ({
-                                  ...prev,
-                                  inputMode: "manual",
-                                  manualScore: String(preset),
-                                  touched: true,
-                                }))
-                              }
-                              className="h-8 rounded-lg border border-border bg-background hover:bg-secondary text-xs font-semibold tabular-nums text-muted-foreground hover:text-foreground cursor-pointer transition"
-                            >
-                              {preset}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Actionable Low-Score Hint with 1-tap Mark Made Phase */}
+                  {/* Actionable Low-Score Hint */}
                   {showLowScoreHint && (
                     <div className="rounded-xl bg-amber-500/12 border border-amber-500/35 p-3 space-y-2 text-xs text-amber-950 dark:text-amber-200">
                       <div className="flex items-start gap-2">
@@ -951,7 +802,7 @@ export default function RoundScorer({
         </Card>
       )}
 
-      {/* Sticky Thumb-Zone Bottom Bar (with iOS safe-area bottom inset) */}
+      {/* Sticky Thumb-Zone Bottom Bar */}
       <div className="fixed bottom-0 inset-x-0 bg-background/95 backdrop-blur border-t border-border px-3.5 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] z-20">
         <div className="max-w-lg mx-auto flex items-center gap-2">
           {draft.wentOutPlayerId !== null && nextTargetPlayer ? (

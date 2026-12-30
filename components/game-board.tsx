@@ -450,7 +450,7 @@ export default function GameBoard({
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
                         <span className="text-xs font-bold text-foreground">Round {round.roundNumber}</span>
-                        <span className="text-xs text-muted-foreground"> · {winnerName} went out</span>
+                        <span className="text-xs text-muted-foreground"> · {winnerName} won</span>
                       </div>
                       <button
                         type="button"
