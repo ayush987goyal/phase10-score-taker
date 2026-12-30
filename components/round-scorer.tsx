@@ -322,12 +322,12 @@ export default function RoundScorer({
             <span className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
               <Trophy className="w-3.5 h-3.5" />
             </span>
-            <p className="text-xs sm:text-sm font-semibold text-foreground truncate">
-              Won: <span className="font-bold">{winnerPlayer.name}</span>{" "}
-              <span className="text-muted-foreground font-medium">
-                · P{winnerPhaseNum} ✓<span className="hidden sm:inline"> · 0 pts</span>
+            <div className="flex items-center gap-1 min-w-0 text-xs sm:text-sm">
+              <span className="font-bold text-foreground truncate">{winnerPlayer.name} won</span>
+              <span className="text-muted-foreground font-medium shrink-0 whitespace-nowrap">
+                · Phase {winnerPhaseNum} ✓<span className="hidden sm:inline"> · 0 pts</span>
               </span>
-            </p>
+            </div>
           </div>
           <button
             type="button"
@@ -489,7 +489,7 @@ export default function RoundScorer({
                         {activePlayer.name}
                       </h4>
                       <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
-                        <span className="font-semibold text-foreground">P{attemptingPhase}:</span>{" "}
+                        <span className="font-semibold text-foreground">Phase {attemptingPhase}:</span>{" "}
                         {phaseDef.shortTitle}
                       </p>
                     </div>
@@ -532,13 +532,13 @@ export default function RoundScorer({
                           touched: true,
                         }))
                       }
-                      className={`min-h-[42px] py-2 px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer whitespace-nowrap ${
+                      className={`min-h-[42px] py-2 px-2 sm:px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                         !entry.completedPhase
                           ? "bg-foreground text-background border-foreground shadow-xs"
                           : "bg-background text-muted-foreground border-border hover:text-foreground"
                       }`}
                     >
-                      Repeat P{attemptingPhase}
+                      Repeat Phase {attemptingPhase}
                     </button>
                     <button
                       type="button"
@@ -550,14 +550,14 @@ export default function RoundScorer({
                           touched: true,
                         }))
                       }
-                      className={`min-h-[42px] py-2 px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
+                      className={`min-h-[42px] py-2 px-2 sm:px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
                         entry.completedPhase
                           ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
                           : "bg-background text-muted-foreground border-border hover:text-foreground"
                       }`}
                     >
                       <Check className="w-3.5 h-3.5 shrink-0" />
-                      Made P{attemptingPhase}
+                      Made Phase {attemptingPhase}
                     </button>
                   </div>
 

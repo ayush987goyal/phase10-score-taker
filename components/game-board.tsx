@@ -476,7 +476,7 @@ export default function GameBoard({
                             <div className="min-w-0">
                               <p className="font-medium text-foreground truncate">{p.name}</p>
                               <p
-                                className={`text-[10px] font-semibold flex items-center gap-0.5 ${
+                                className={`text-[10px] font-semibold flex items-center gap-0.5 truncate ${
                                   e.completedPhase
                                     ? "text-emerald-600 dark:text-emerald-400"
                                     : "text-muted-foreground"
@@ -484,11 +484,14 @@ export default function GameBoard({
                               >
                                 {e.completedPhase ? (
                                   <>
-                                    <Check className="w-2.5 h-2.5" />
-                                    P{attempted}
+                                    <Check className="w-2.5 h-2.5 shrink-0" />
+                                    <span className="truncate">Phase {attempted}</span>
                                   </>
                                 ) : (
-                                  `Stay P${attempted}`
+                                  <>
+                                    <RotateCcw className="w-2.5 h-2.5 shrink-0" />
+                                    <span className="truncate">Phase {attempted}</span>
+                                  </>
                                 )}
                               </p>
                             </div>

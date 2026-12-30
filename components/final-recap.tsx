@@ -268,7 +268,7 @@ export default function FinalRecap({
             </div>
             <p className="text-xs font-bold mt-2 truncate">{rankedPlayers[1].player.name}</p>
             <p className="text-[11px] text-muted-foreground tabular-nums">
-              P{rankedPlayers[1].completedPhases}/10 · {rankedPlayers[1].totalScore}
+              {rankedPlayers[1].completedPhases}/10 · {rankedPlayers[1].totalScore}
             </p>
           </div>
 
@@ -288,7 +288,7 @@ export default function FinalRecap({
             </div>
             <p className="text-xs font-bold mt-2 truncate">{rankedPlayers[2].player.name}</p>
             <p className="text-[11px] text-muted-foreground tabular-nums">
-              P{rankedPlayers[2].completedPhases}/10 · {rankedPlayers[2].totalScore}
+              {rankedPlayers[2].completedPhases}/10 · {rankedPlayers[2].totalScore}
             </p>
           </div>
         </div>
@@ -363,7 +363,7 @@ export default function FinalRecap({
                   Toughest Roadblock
                 </p>
                 <p className="text-sm font-bold text-foreground truncate">
-                  {stuckPlayer.player.name} (stuck {stuckPlayer.longestStuckStreak} rounds on P
+                  {stuckPlayer.player.name} (stuck {stuckPlayer.longestStuckStreak} rounds on Phase{" "}
                   {stuckPlayer.longestStuckPhase})
                 </p>
               </div>
